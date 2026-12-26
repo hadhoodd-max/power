@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اختبار القدرة والكفاءة - إعداد الأستاذة / هدى عطا</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #0f4c81;
+      --accent: #e67e22;
+      --text: #1e293b;
+      --muted: #64748b;
+      --ok: #15803d;
+      --bad: #b91c1c;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    .container { max-width: 900px; margin: 24px auto; padding: 0 16px 48px; }
+    .header, .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(15, 76, 129, 0.06);
+    }
+    .header h1 { margin: 0 0 6px; color: var(--primary); font-size: 1.6rem; }
+    .meta { color: var(--muted); font-size: 0.95rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    .q-title { font-weight: 700; color: var(--primary); margin-bottom: 10px; }
+    .q-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: var(--primary);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      margin-left: 8px;
+    }
+    .options label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .num-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .num-row > div { flex: 1 1 200px; }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { background: #09355c; }
+    .feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      display: none;
+    }
+    .feedback.ok { display: block; background: #dcfce7; color: var(--ok); }
+    .feedback.bad { display: block; background: #fee2e2; color: var(--bad); }
+    .result-box {
+      display: none;
+      background: #eff6ff;
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 18px;
+    }
+    .note { font-size: 0.86rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>اختبار القدرة والكفاءة (مسائل + اختيار من متعدد)</h1>
+      <div class="meta">إعداد الأستاذة / هدى عطا — اكتب الأرقام فقط في المسائل المقالية (بدون وحدات)</div>
+    </div>
+
+    <div class="card">
+      <div class="grid-2">
+        <div>
+          <label for="studentName">اسم الطالب</label>
+          <input id="studentName" type="text" placeholder="مثال: أحمد محمود" required />
+        </div>
+        <div>
+          <label for="studentGroup">الصف / المجموعة</label>
+          <input id="studentGroup" type="text" placeholder="مثال: أول ثانوي - أ" required />
+        </div>
+      </div>
+    </div>
+
+    <form id="quizForm"></form>
+
+    <div class="card" style="text-align:center;">
+      <button type="button" class="btn" id="submitBtn">تسليم وتصحيح الاختبار</button>
+      <div id="saveStatus" class="meta" style="margin-top:10px;"></div>
+    </div>
+
+    <div id="resultBox" class="result-box"></div>
+  </div>
+
+  <script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzK4dt4SDcGseTuk-ATqUEp6oPDqs7A-SaiyIpy_-XT4-26-7qH3hvwM1MfxkSMoG1T/exec";
+
+    const questions = [
+      {
+        id: "q9",
+        type: "numeric",
+        title: "(9) يزود ونش كهربائي بطاقة 105.0 J ويبذل 103.5 J شغلًا مفيدًا. أوجد: (أ) الطاقة المفقودة (ب) الكفاءة % (جـ) الصورة الرئيسية للطاقة المتبددة في خانة الملاحظات إن لزم.",
+        fields: [
+          { key: "q9a", label: "(أ) الطاقة المفقودة (J)", answer: 1.5, tol: 0.05 },
+          { key: "q9b", label: "(ب) الكفاءة (%)", answer: 98.57, tol: 0.2 }
+        ],
+        explanation: "الطاقة المفقودة = 105.0 - 103.5 = 1.5 J. الكفاءة = (103.5 / 105.0) × 100 ≈ 98.57%. الصورة الرئيسية للطاقة المتبددة: الحرارة."
+      },
+      {
+        id: "q10",
+        type: "numeric",
+        title: "(10) رافعة ترفع 250 kg ارتفاعًا 6.0 m خلال 8.0 s بقدرة داخلة 2.5 kW (اعتبر g = 10 m/s²). أوجد: (أ) القدرة المفيدة (kW) (ب) الكفاءة (%).",
+        fields: [
+          { key: "q10a", label: "(أ) القدرة المفيدة (kW)", answer: 1.875, tol: 0.05 },
+          { key: "q10b", label: "(ب) الكفاءة (%)", answer: 75, tol: 1 }
+        ],
+        explanation: "P_out = (250 × 10 × 6) / 8 = 1875 W = 1.875 kW. الكفاءة = (1.875 / 2.5) × 100 = 75%."
+      },
+      {
+        id: "q11",
+        type: "numeric",
+        title: "(11) محرك قدرته 2 kW ينجز شغلًا 120 kJ. أوجد: (أ) الزمن (s) (ب) القدرة الجديدة (kW) لإنجاز 150 kJ في نفس الزمن.",
+        fields: [
+          { key: "q11a", label: "(أ) الزمن (s)", answer: 60, tol: 0.5 },
+          { key: "q11b", label: "(ب) القدرة الجديدة (kW)", answer: 2.5, tol: 0.05 }
+        ],
+        explanation: "t = 120 / 2 = 60 s. القدرة الجديدة = 150 / 60 = 2.5 kW (أكبر لأن الشغل زاد في نفس الزمن)."
+      },
+      {
+        id: "q12",
+        type: "numeric",
+        title: "(12) قوة 200 N بزاوية 60° بسرعة 5 m/s واحتكاك 50 N. احسب القدرة الكلية المبذولة في اتجاه الحركة (W).",
+        fields: [
+          { key: "q12a", label: "القدرة الكلية (W)", answer: 250, tol: 1 }
+        ],
+        explanation: "F_net = 200 cos(60°) - 50 = 100 - 50 = 50 N. القدرة = 50 × 5 = 250 W."
+      },
+      {
+        id: "q13",
+        type: "numeric",
+        title: "(13) جهاز A (700 من 1000) وجهاز B (600 من 800). أوجد الفرق بين كفاءتيهما (%).",
+        fields: [
+          { key: "q13a", label: "الفرق بين الكفاءتين (%)", answer: 5, tol: 0.2 }
+        ],
+        explanation: "كفاءة A = 70%، كفاءة B = 75% (الأكثر كفاءة). الفرق = 75% - 70% = 5%."
+      },
+      {
+        id: "q14",
+        type: "numeric",
+        title: "(14) محرك كفاءته 80% وقدرته الداخلة 10 kW. إذا انخفضت القدرة المهدرة للنصف، احسب القدرة المفيدة الجديدة (kW).",
+        fields: [
+          { key: "q14a", label: "القدرة المفيدة الجديدة (kW)", answer: 9, tol: 0.1 }
+        ],
+        explanation: "القدرة المهدرة = 2 kW → الجديدة = 1 kW → القدرة المفيدة الجديدة = 10 - 1 = 9 kW."
+      },
+      {
+        id: "q15",
+        type: "mcq",
+        title: "(15) كفاءة جهاز مثالي تكون:",
+        options: ["0%", "50%", "أقل من 100%", "100%"],
+        answer: "100%",
+        explanation: "الجهاز المثالي لا يفقد طاقة، فتكون كفاءته 100%."
+      },
+      {
+        id: "q16",
+        type: "mcq",
+        title: "(16) إذا كانت الطاقة الداخلة 500 J والطاقة المفيدة 300 J، فإن الطاقة المهدرة:",
+        options: ["100 J", "200 J", "300 J", "800 J"],
+        answer: "200 J",
+        explanation: "500 - 300 = 200 J."
+      },
+      {
+        id: "q17",
+        type: "mcq",
+        title: "(17) جهاز كفاءته 75%. إذا انخفضت الطاقة الداخلة بنسبة 20% مع ثبات الكفاءة، فإن الطاقة المفيدة:",
+        options: ["تزيد 20%", "تقل 20%", "تقل 25%", "لا تتغير"],
+        answer: "تقل 20%",
+        explanation: "بثبات الكفاءة تتناسب الطاقة المفيدة طرديًا مع الداخلة، فتقل بنسبة 20%."
+      },
+      {
+        id: "q18",
+        type: "mcq",
+        title: "(18) جهاز كفاءته 60%، فإذا كانت الطاقة المفيدة 1200 J، فإن الطاقة الداخلة:",
+        options: ["720 J", "1800 J", "2000 J", "2400 J"],
+        answer: "2000 J",
+        explanation: "1200 / 0.60 = 2000 J."
+      },
+      {
+        id: "q19",
+        type: "mcq",
+        title: "(19) رافعة ترفع 400 kg بسرعة 2 m/s وقدرتها الداخلة 10 kW (g = 10 m/s²). كفاءتها تساوي:",
+        options: ["40%", "60%", "80%", "100%"],
+        answer: "80%",
+        explanation: "P_out = 400 × 10 × 2 = 8 kW → 8 / 10 = 80%."
+      },
+      {
+        id: "q20",
+        type: "mcq",
+        title: "(20) محركان لهما القدرة المفيدة نفسها. كفاءة الأول 80% والثاني 60%. أيهما يحتاج قدرة داخلة أكبر؟",
+        options: ["المحرك الأول", "المحرك الثاني", "الاثنان متساويان", "لا يمكن تحديد ذلك"],
+        answer: "المحرك الثاني",
+        explanation: "P_in = P_out / η، فالأقل كفاءة يحتاج قدرة داخلة أكبر."
+      },
+      {
+        id: "q21",
+        type: "mcq",
+        title: "(21) رافعة كفاءتها 75% وقدرتها الداخلة 12 kW ترفع جسمًا بسرعة 3 m/s (g = 10 m/s²). ما كتلة الجسم؟",
+        options: ["200 kg", "250 kg", "300 kg", "350 kg"],
+        answer: "300 kg",
+        explanation: "P_out = 0.75 × 12000 = 9000 W → F = 9000 / 3 = 3000 N → m = 300 kg."
+      },
+      {
+        id: "q22",
+        type: "mcq",
+        title: "(22) رافعة ترفع 500 kg بسرعة 2 m/s وقدرتها الداخلة 15 kW. إذا أصبحت الداخلة 20 kW مع ثبات المفيدة، فالكفاءة الجديدة:",
+        options: ["50%", "60%", "75%", "80%"],
+        answer: "50%",
+        explanation: "P_out = 500 × 10 × 2 = 10 kW → الكفاءة الجديدة = 10 / 20 = 50%."
+      }
+    ];
+
+    const formEl = document.getElementById("quizForm");
+
+    questions.forEach((q) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.id = `card-${q.id}`;
+
+      const badge = q.type === "numeric" ? "مسألة - رقم فقط" : "اختيار من متعدد";
+      let bodyHtml = `<div class="q-title"><span class="q-badge">${badge}</span>${q.title}</div>`;
+
+      if (q.type === "numeric") {
+        bodyHtml += `<div class="num-row">`;
+        q.fields.forEach((f) => {
+          bodyHtml += `
+            <div>
+              <label for="${f.key}">${f.label}</label>
+              <input id="${f.key}" name="${f.key}" type="text" inputmode="decimal" placeholder="اكتب الرقم فقط" />
+            </div>`;
+        });
+        bodyHtml += `</div><div class="note">يُسمح بكتابة الأرقام العشرية فقط (مثال: 1.5 أو 98.57).</div>`;
+      } else {
+        bodyHtml += `<div class="options">`;
+        q.options.forEach((opt) => {
+          bodyHtml += `
+            <label>
+              <input type="radio" name="${q.id}" value="${opt}" />
+              <span>${opt}</span>
+            </label>`;
+        });
+        bodyHtml += `</div>`;
+      }
+
+      bodyHtml += `<div class="feedback" id="fb-${q.id}"></div>`;
+      card.innerHTML = bodyHtml;
+      formEl.appendChild(card);
+    });
+
+    function parseNumberOnly(val) {
+      if (!val) return NaN;
+      const cleaned = val.trim().replace(/[^\d.-]/g, "");
+      return Number(cleaned);
+    }
+
+    document.getElementById("submitBtn").addEventListener("click", async () => {
+      const studentName = document.getElementById("studentName").value.trim();
+      const studentGroup = document.getElementById("studentGroup").value.trim();
+      if (!studentName || !studentGroup) {
+        alert("من فضلك اكتب اسم الطالب والصف/المجموعة أولًا.");
+        return;
+      }
+
+      let score = 0;
+      let total = 0;
+      const answersMap = {};
+
+      questions.forEach((q) => {
+        const fb = document.getElementById(`fb-${q.id}`);
+        if (q.type === "numeric") {
+          let allOk = true;
+          const parts = [];
+          q.fields.forEach((f) => {
+            total += 1;
+            const raw = document.getElementById(f.key).value;
+            const num = parseNumberOnly(raw);
+            answersMap[f.key] = raw;
+            const ok = !Number.isNaN(num) && Math.abs(num - f.answer) <= f.tol;
+            if (ok) score += 1;
+            else allOk = false;
+            parts.push(`${f.label}: ${f.answer}`);
+          });
+          fb.className = `feedback ${allOk ? "ok" : "bad"}`;
+          fb.innerHTML = `${allOk ? "صحيح" : "يحتاج مراجعة"} — الإجابات النموذجية: ${parts.join(" | ")}<br>${q.explanation}`;
+        } else {
+          total += 1;
+          const selected = document.querySelector(`input[name="${q.id}"]:checked`);
+          const val = selected ? selected.value : "";
+          answersMap[q.id] = val;
+          const ok = val === q.answer;
+          if (ok) score += 1;
+          fb.className = `feedback ${ok ? "ok" : "bad"}`;
+          fb.innerHTML = `${ok ? "إجابة صحيحة" : "إجابة غير صحيحة"} — الصحيح: <strong>${q.answer}</strong><br>${q.explanation}`;
+        }
+      });
+
+      const pct = ((score / total) * 100).toFixed(1);
+      const box = document.getElementById("resultBox");
+      box.style.display = "block";
+      box.innerHTML = `
+        <h3>النتيجة النهائية</h3>
+        <p>الطالب: <strong>${studentName}</strong> (${studentGroup})</p>
+        <p>الدرجة: <strong>${score}</strong> من <strong>${total}</strong> (${pct}%)</p>
+      `;
+
+      const statusEl = document.getElementById("saveStatus");
+      statusEl.textContent = "جاري إرسال النتيجة إلى Google Sheet...";
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            timestamp: new Date().toISOString(),
+            studentName,
+            studentGroup,
+            score,
+            total,
+            percentage: pct,
+            answers: answersMap
+          })
+        });
+        statusEl.textContent = "تم إرسال النتيجة بنجاح.";
+      } catch (err) {
+        statusEl.textContent = "تعذر إرسال النتيجة تلقائيًا؛ راجع رابط Web App.";
+      }
+    });
+  </script>
+</body>
+</html>
